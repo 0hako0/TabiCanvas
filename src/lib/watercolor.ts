@@ -191,14 +191,20 @@ export function paintWatercolor(
   }
   ctx.restore();
 
-  // 紙の目: 地図全体にうっすら
+  // 紙の目: 陸の部分だけにうっすら（海まで塗ると地図のまわりに四角い枠が出てしまう）
   const paper = seededNoise(env, 128, 5, (v) => [118, 98, 78, Math.round(v * v * 34)]);
   const paperPattern = ctx.createPattern(paper as unknown as CanvasImageSource, 'repeat');
   if (paperPattern) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = paperPattern;
-    ctx.fillRect(0, 0, target.width, target.height);
-    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+    for (const item of items) {
+      if (item.muted) continue;
+      ctx.save();
+      ctx.setTransform(scale, 0, 0, scale, -viewBox[0] * scale, -viewBox[1] * scale);
+      ctx.clip(pathFor(item.d));
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillRect(0, 0, target.width, target.height);
+      ctx.restore();
+    }
   }
 }
