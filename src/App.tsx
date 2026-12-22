@@ -601,14 +601,14 @@ export default function App() {
       const originalPath = `${couple.id}/${visitId}/originals/${photoId}.webp`;
       const thumbnailPath = `${couple.id}/${visitId}/thumbnails/${photoId}.webp`;
       const { error: uploadError } = await supabase.storage.from('travel-photos').upload(originalPath, compressed, {
-        contentType: 'image/webp',
+        contentType: compressed.type || 'image/webp',
       });
       if (uploadError) {
         setMessage(uploadError.message);
         continue;
       }
       const { error: thumbnailUploadError } = await supabase.storage.from('travel-photos').upload(thumbnailPath, thumbnail, {
-        contentType: 'image/webp',
+        contentType: thumbnail.type || 'image/webp',
       });
       if (thumbnailUploadError) {
         setMessage(thumbnailUploadError.message);
