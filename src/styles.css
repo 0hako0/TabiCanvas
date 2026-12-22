@@ -1746,15 +1746,17 @@ textarea:focus {
 }
 
 .legend-swatch.visit-0 {
-  background: #dff3bd;
+  background: #f5efe4;
+  border-color: #6f5f4e;
 }
 
+.legend-swatch.visit-1,
 .legend-swatch.visit-2 {
-  background: #a7c4a0;
+  background: linear-gradient(135deg, #f7b267, #f4a9b8 50%, #c9b8e8);
 }
 
 .legend-swatch.visit-4 {
-  background: #5d895e;
+  background: linear-gradient(135deg, #b8466a, #a86a22 50%, #634aa0);
 }
 
 .legend-swatch.wishlist {
@@ -1778,65 +1780,57 @@ textarea:focus {
   pointer-events: none;
 }
 
+.prefecture-base {
+  fill: #f5efe4;
+  transition: opacity 150ms ease;
+}
+
+.prefecture-base.is-wishlist {
+  fill: #f4d58d;
+}
+
+.prefecture-paint-layer {
+  mix-blend-mode: multiply;
+}
+
+.map-paper-grain {
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+
+.prefecture-base.is-muted,
+.prefecture-paint-layer .is-muted {
+  opacity: 0.22;
+}
+
 .prefecture-path {
-  fill: #d7efb2;
-  stroke: #6aa238;
-  stroke-width: 1.15;
+  fill: transparent;
+  stroke: #6f5f4e;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
   outline: none;
   transition: fill 150ms ease, stroke 150ms ease, filter 150ms ease, transform 150ms ease;
 }
 
-.prefecture-path::after {
-  fill: url("#paper-texture");
-}
-
-.map-texture-line {
-  stroke: rgba(102, 145, 59, 0.08);
-  stroke-width: 0.5;
-}
-
-.prefecture-path.visit-0 {
-  fill: #dff3bd;
-}
-
-.prefecture-path.visit-1 {
-  fill: #f4a261;
-}
-
-.prefecture-path.visit-2 {
-  fill: #e88955;
-}
-
-.prefecture-path.visit-3 {
-  fill: #ce6e44;
-}
-
-.prefecture-path.visit-4 {
-  fill: #a84f35;
-}
-
 .prefecture-path:hover,
 .prefecture-path:focus-visible {
-  fill: #f4a261;
+  fill: rgba(231, 111, 81, 0.12);
   stroke: #e76f51;
+  stroke-width: 1.6;
   filter: drop-shadow(0 4px 7px rgba(231, 111, 81, 0.32));
 }
 
 .prefecture-path.is-selected {
-  fill: #ef6f4f;
+  fill: rgba(239, 111, 79, 0.16);
   stroke: #9f3d2a;
   stroke-width: 3.1;
   filter: drop-shadow(0 5px 9px rgba(231, 111, 81, 0.48));
 }
 
-.prefecture-path.is-wishlist.visit-0 {
-  fill: #f4d58d;
-}
-
 .prefecture-path.is-muted {
-  opacity: 0.22;
+  opacity: 0.35;
 }
 
 .editor-backdrop {
