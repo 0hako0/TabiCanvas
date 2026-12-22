@@ -17,7 +17,7 @@ export async function resizeImage(file: File, maxSize = 1600, quality = 0.78, ta
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    const blob = await canvasToBlob(canvas, 'image/webp', currentQuality);
+    const blob = await canvasToBlobCompressed(canvas, currentQuality);
     if (blob.size <= targetMaxBytes || currentQuality <= TARGET_MIN_QUALITY) {
       return blob;
     }
@@ -25,7 +25,15 @@ export async function resizeImage(file: File, maxSize = 1600, quality = 0.78, ta
     currentMaxSize = Math.round(currentMaxSize * 0.88);
   }
 
-  return canvasToBlob(canvas, 'image/webp', TARGET_MIN_QUALITY);
+  return canvasToBlobCompressed(canvas, TARGET_MIN_QUALITY);
+}
+
+// WebPで書き出せないブラウザ（iPhoneのSafariなど）は、黙ってPNGを返すことがある。
+// PNGは画質の指定が効かず大きくなるので、そのときはJPEGで書き出し直す。
+async function canvasToBlobCompressed(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  const webp = await canvasToBlob(canvas, 'image/webp', quality);
+  if (webp.type === 'image/webp') return webp;
+  return canvasToBlob(canvas, 'image/jpeg', quality);
 }
 
 export function resizeThumbnail(file: File): Promise<Blob> {
