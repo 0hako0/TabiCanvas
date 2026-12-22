@@ -107,9 +107,22 @@ const BROWSER_PAINT_ENV: PaintEnv = {
 };
 
 // 画面の幅に合わせて、塗りの画像の大きさ（px）を決める。細かく変わらないよう段階をつける
+// 水彩はやわらかい絵なので、画面の細かさは2倍までで十分（画像を小さく保つ）
 function paintWidthFor(cssWidth: number) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  return Math.min(2000, Math.max(400, Math.ceil((cssWidth * dpr) / 200) * 200));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  return Math.min(1600, Math.max(400, Math.ceil((cssWidth * dpr) / 200) * 200));
+}
+
+// 写真の読み込みなど、先にやりたい処理のじゃまをしないよう、手が空いたときに描く
+function whenIdle(callback: () => void) {
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+    .requestIdleCallback;
+  if (idle) {
+    const id = idle(callback, { timeout: 600 });
+    return () => (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(callback, 120);
+  return () => window.clearTimeout(id);
 }
 
 export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlightedIds, wishlistIds }: Props) {
@@ -134,28 +147,32 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
   // 塗りは、行った回数・絞り込み・画面の幅が変わったときだけ描き直す
   useEffect(() => {
     if (!paintWidth) return;
-    const canvas = BROWSER_PAINT_ENV.createCanvas(paintWidth, Math.round((paintWidth * VIEWBOX_H) / VIEWBOX_W));
-    const items: PaintItem[] = MAP_ITEMS.map(({ location, prefecture }) => ({
-      key: location.id,
-      d: location.path,
-      count: visitCounts.get(prefecture.id) ?? 0,
-      colors: REGION_COLORS[prefecture.region] ?? WARM,
-      muted: highlightedIds ? !highlightedIds.has(prefecture.id) : false,
-      alphaScale: prefecture.id % 2 ? 1 : 0.9,
-    }));
-    paintWatercolor(BROWSER_PAINT_ENV, canvas, [VIEWBOX_X, VIEWBOX_Y, VIEWBOX_W, VIEWBOX_H], items);
-
     let cancelled = false;
-    (canvas as HTMLCanvasElement).toBlob((blob) => {
-      if (cancelled || !blob) return;
-      const url = URL.createObjectURL(blob);
-      const previous = paintUrlRef.current;
-      paintUrlRef.current = url;
-      setPaintUrl(url);
-      if (previous) window.setTimeout(() => URL.revokeObjectURL(previous), 1000);
+    const cancelIdle = whenIdle(() => {
+      if (cancelled) return;
+      const canvas = BROWSER_PAINT_ENV.createCanvas(paintWidth, Math.round((paintWidth * VIEWBOX_H) / VIEWBOX_W));
+      const items: PaintItem[] = MAP_ITEMS.map(({ location, prefecture }) => ({
+        key: location.id,
+        d: location.path,
+        count: visitCounts.get(prefecture.id) ?? 0,
+        colors: REGION_COLORS[prefecture.region] ?? WARM,
+        muted: highlightedIds ? !highlightedIds.has(prefecture.id) : false,
+        alphaScale: prefecture.id % 2 ? 1 : 0.9,
+      }));
+      paintWatercolor(BROWSER_PAINT_ENV, canvas, [VIEWBOX_X, VIEWBOX_Y, VIEWBOX_W, VIEWBOX_H], items);
+
+      (canvas as HTMLCanvasElement).toBlob((blob) => {
+        if (cancelled || !blob) return;
+        const url = URL.createObjectURL(blob);
+        const previous = paintUrlRef.current;
+        paintUrlRef.current = url;
+        setPaintUrl(url);
+        if (previous) window.setTimeout(() => URL.revokeObjectURL(previous), 1000);
+      });
     });
     return () => {
       cancelled = true;
+      cancelIdle();
     };
   }, [visitCounts, highlightedIds, paintWidth]);
 
