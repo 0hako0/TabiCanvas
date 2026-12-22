@@ -1,6 +1,7 @@
-import { useId, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import japan from '@svg-maps/japan';
 import { PREFECTURES } from '../data/prefectures';
+import { paintWatercolor, pencilPath, type PaintEnv, type PaintItem } from '../lib/watercolor';
 import type { Prefecture } from '../types';
 
 type SvgMapLocation = {
@@ -71,7 +72,6 @@ const SVG_ID_TO_PREFECTURE_ID: Record<string, number> = {
 const PREFECTURE_BY_ID = new Map(PREFECTURES.map((prefecture) => [prefecture.id, prefecture]));
 
 // 水彩の重ね塗り: 行った回数ぶん、その地方の色を1枚ずつ重ねる（最大5枚）
-const MAX_LAYERS = 5;
 const WARM = ['#f7b267', '#f28a5b', '#e0564f', '#b8466a', '#6f3e6b'];
 const REGION_COLORS: Record<string, string[]> = {
   北海道: ['#9cc9e8', '#6fa8d6', '#4a86c0', '#355f9e', '#283f73'],
@@ -84,70 +84,86 @@ const REGION_COLORS: Record<string, string[]> = {
   九州: ['#f8a88a', '#f07a5a', '#d9533a', '#ab3c2c', '#7a2b22'],
   沖縄: ['#8fe0dd', '#55c9c4', '#2ea7a3', '#217d7b', '#185a59'],
 };
-const LAYER_ALPHA = [0.6, 0.48, 0.42, 0.38, 0.36];
-// 重ねるたびに筆の位置を少しずらす
-const LAYER_SHIFT = ['0 0', '0.9 -0.6', '-0.7 0.8', '0.6 0.9', '-0.9 -0.5'];
-
 const MAP_ITEMS = (japan.locations as SvgMapLocation[]).flatMap((location) => {
   const prefecture = PREFECTURE_BY_ID.get(SVG_ID_TO_PREFECTURE_ID[location.id]);
   return prefecture ? [{ location, prefecture }] : [];
 });
 const [VIEWBOX_X, VIEWBOX_Y, VIEWBOX_W, VIEWBOX_H] = japan.viewBox.split(' ').map(Number);
 
-function WatercolorFilters({ prefix }: { prefix: string }) {
-  return (
-    <>
-      {Array.from({ length: MAX_LAYERS }, (_, k) => (
-        <filter
-          key={k}
-          id={`${prefix}-wc${k}`}
-          x="-8%"
-          y="-8%"
-          width="116%"
-          height="116%"
-          colorInterpolationFilters="sRGB"
-        >
-          {/* 筆のゆれ: ふちを少しゆがませる */}
-          <feTurbulence type="fractalNoise" baseFrequency={0.07 + k * 0.012} numOctaves={3} seed={k * 7 + 3} result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale={4 + k * 0.6} xChannelSelector="R" yChannelSelector="G" result="wobble" />
-          {/* ふちに色がたまる */}
-          <feGaussianBlur in="wobble" stdDeviation={1.6} result="blur" />
-          <feComposite in="wobble" in2="blur" operator="arithmetic" k2={2.1} k3={-1.1} result="edge" />
-          {/* 絵の具の粒のムラ */}
-          <feTurbulence type="fractalNoise" baseFrequency={0.85} numOctaves={2} seed={k + 11} result="grain" />
-          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 0 1.3" result="grainAlpha" />
-          <feComposite in="edge" in2="grainAlpha" operator="in" />
-        </filter>
-      ))}
-      <filter id={`${prefix}-paper`} x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency={0.55} numOctaves={3} seed={5} result="texture" />
-        <feDiffuseLighting in="texture" surfaceScale={1.4} lightingColor="#fff" result="light">
-          <feDistantLight azimuth={45} elevation={58} />
-        </feDiffuseLighting>
-        <feColorMatrix type="matrix" values="0 0 0 0 .46  0 0 0 0 .38  0 0 0 0 .3  -.9 0 0 0 .9" />
-      </filter>
-      <filter id={`${prefix}-pencil`} x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency={0.35} numOctaves={2} seed={2} result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale={1.4} xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </>
-  );
+// 鉛筆風の線は、形を一度だけ細かくゆらしておく（フィルターは使わない）
+const PENCIL_LINES = MAP_ITEMS.map(({ location }, index) => ({
+  main: pencilPath(location.path, index * 3 + 1),
+  faint: pencilPath(location.path, index * 3 + 2),
+}));
+
+const BROWSER_PAINT_ENV: PaintEnv = {
+  createCanvas: (width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  },
+  createPath: (d) => new Path2D(d),
+};
+
+// 画面の幅に合わせて、塗りの画像の大きさ（px）を決める。細かく変わらないよう段階をつける
+function paintWidthFor(cssWidth: number) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  return Math.min(2000, Math.max(400, Math.ceil((cssWidth * dpr) / 200) * 200));
 }
 
 export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlightedIds, wishlistIds }: Props) {
-  const prefix = `map${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [paintWidth, setPaintWidth] = useState(0);
+  const [paintUrl, setPaintUrl] = useState<string | null>(null);
+  const paintUrlRef = useRef<string | null>(null);
 
-  const paintLayers = useMemo(
-    () =>
-      Array.from({ length: MAX_LAYERS }, (_, k) =>
-        MAP_ITEMS.filter(({ prefecture }) => (visitCounts.get(prefecture.id) ?? 0) > k).map(({ location, prefecture }) => ({
-          location,
-          prefecture,
-          color: (REGION_COLORS[prefecture.region] ?? WARM)[k],
-          alpha: LAYER_ALPHA[k] * (prefecture.id % 2 ? 1 : 0.9),
-        })),
-      ),
-    [visitCounts],
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const update = () => {
+      const width = svg.getBoundingClientRect().width;
+      if (width > 0) setPaintWidth((current) => Math.max(current, paintWidthFor(width)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+
+  // 塗りは、行った回数・絞り込み・画面の幅が変わったときだけ描き直す
+  useEffect(() => {
+    if (!paintWidth) return;
+    const canvas = BROWSER_PAINT_ENV.createCanvas(paintWidth, Math.round((paintWidth * VIEWBOX_H) / VIEWBOX_W));
+    const items: PaintItem[] = MAP_ITEMS.map(({ location, prefecture }) => ({
+      key: location.id,
+      d: location.path,
+      count: visitCounts.get(prefecture.id) ?? 0,
+      colors: REGION_COLORS[prefecture.region] ?? WARM,
+      muted: highlightedIds ? !highlightedIds.has(prefecture.id) : false,
+      alphaScale: prefecture.id % 2 ? 1 : 0.9,
+    }));
+    paintWatercolor(BROWSER_PAINT_ENV, canvas, [VIEWBOX_X, VIEWBOX_Y, VIEWBOX_W, VIEWBOX_H], items);
+
+    let cancelled = false;
+    (canvas as HTMLCanvasElement).toBlob((blob) => {
+      if (cancelled || !blob) return;
+      const url = URL.createObjectURL(blob);
+      const previous = paintUrlRef.current;
+      paintUrlRef.current = url;
+      setPaintUrl(url);
+      if (previous) window.setTimeout(() => URL.revokeObjectURL(previous), 1000);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [visitCounts, highlightedIds, paintWidth]);
+
+  useEffect(
+    () => () => {
+      if (paintUrlRef.current) URL.revokeObjectURL(paintUrlRef.current);
+    },
+    [],
   );
 
   const isMuted = (id: number) => (highlightedIds ? !highlightedIds.has(id) : false);
@@ -166,11 +182,8 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
         </div>
       </div>
 
-      <svg viewBox={japan.viewBox} role="img" className="japan-map prefecture-map">
+      <svg ref={svgRef} viewBox={japan.viewBox} role="img" className="japan-map prefecture-map">
         <title>都道府県別の訪問状況</title>
-        <defs>
-          <WatercolorFilters prefix={prefix} />
-        </defs>
 
         {/* 紙の土台: まだ行っていない県もすべて同じ紙の色 */}
         <g aria-hidden="true">
@@ -187,41 +200,36 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
           })}
         </g>
 
-        {/* 水彩の重ね塗り: 1枚ごとに筆のゆれ方と位置を変える */}
+        {/* 水彩の重ね塗りと紙の目（Canvasで一度だけ描いた画像） */}
+        {paintUrl && (
+          <image
+            href={paintUrl}
+            x={VIEWBOX_X}
+            y={VIEWBOX_Y}
+            width={VIEWBOX_W}
+            height={VIEWBOX_H}
+            preserveAspectRatio="none"
+            className="map-paint-image"
+            pointerEvents="none"
+            aria-hidden="true"
+          />
+        )}
+
+        {/* 鉛筆風の県境線 */}
         <g aria-hidden="true" pointerEvents="none">
-          {paintLayers.map((layer, k) =>
-            layer.length ? (
-              <g key={k} transform={`translate(${LAYER_SHIFT[k]})`}>
-                <g filter={`url(#${prefix}-wc${k})`} className="prefecture-paint-layer">
-                  {layer.map(({ location, prefecture, color, alpha }) => (
-                    <path
-                      key={location.id}
-                      d={location.path}
-                      fill={color}
-                      fillOpacity={alpha}
-                      className={isMuted(prefecture.id) ? 'is-muted' : undefined}
-                    />
-                  ))}
-                </g>
+          {MAP_ITEMS.map(({ location, prefecture }, index) => {
+            const muted = isMuted(prefecture.id) ? ' is-muted' : '';
+            return (
+              <g key={location.id}>
+                <path d={PENCIL_LINES[index].faint} className={`pencil-line is-faint${muted}`} />
+                <path d={PENCIL_LINES[index].main} className={`pencil-line${muted}`} />
               </g>
-            ) : null,
-          )}
+            );
+          })}
         </g>
 
-        {/* 紙の目 */}
-        <rect
-          x={VIEWBOX_X}
-          y={VIEWBOX_Y}
-          width={VIEWBOX_W}
-          height={VIEWBOX_H}
-          filter={`url(#${prefix}-paper)`}
-          className="map-paper-grain"
-          pointerEvents="none"
-          aria-hidden="true"
-        />
-
-        {/* 鉛筆風の県境線（タップ・ホバーはこの線の層で受ける） */}
-        <g filter={`url(#${prefix}-pencil)`}>
+        {/* タップ・ホバー・選択はこの層で受ける */}
+        <g>
           {MAP_ITEMS.map(({ location, prefecture }) => {
             const count = visitCounts.get(prefecture.id) ?? 0;
             const isSelected = selectedId === prefecture.id;

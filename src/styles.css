@@ -1789,23 +1789,46 @@ textarea:focus {
   fill: #f4d58d;
 }
 
-.prefecture-paint-layer {
-  mix-blend-mode: multiply;
-}
-
-.map-paper-grain {
-  opacity: 0.4;
-  mix-blend-mode: multiply;
-}
-
-.prefecture-base.is-muted,
-.prefecture-paint-layer .is-muted {
+.prefecture-base.is-muted {
   opacity: 0.22;
+}
+
+.map-paint-image {
+  animation: map-paint-appear 260ms ease-out both;
+}
+
+@keyframes map-paint-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-paint-image {
+    animation: none;
+  }
+}
+
+.pencil-line {
+  fill: none;
+  stroke: #6f5f4e;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.pencil-line.is-faint {
+  stroke-opacity: 0.35;
+  stroke-width: 0.7;
+}
+
+.pencil-line.is-muted {
+  opacity: 0.35;
 }
 
 .prefecture-path {
   fill: transparent;
-  stroke: #6f5f4e;
+  stroke: transparent;
   stroke-width: 0.9;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -1829,9 +1852,6 @@ textarea:focus {
   filter: drop-shadow(0 5px 9px rgba(231, 111, 81, 0.48));
 }
 
-.prefecture-path.is-muted {
-  opacity: 0.35;
-}
 
 .editor-backdrop {
   position: fixed;
