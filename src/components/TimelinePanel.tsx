@@ -41,7 +41,6 @@ export function TimelinePanel({
   }, [selected?.id]);
 
   const scopedVisits = scope === 'selected' && selected ? visits.filter((visit) => visit.prefecture_id === selected.id) : visits;
-  const recentVisits = scopedVisits.slice(0, 12);
 
   return (
     <section className="timeline">
@@ -59,14 +58,14 @@ export function TimelinePanel({
           </button>
         </div>
       </div>
-      {recentVisits.length === 0 ? (
+      {scopedVisits.length === 0 ? (
         <p className="empty">
           {scope === 'selected' && selected
             ? `${selected.name}の旅行記録はまだありません。`
             : 'まだ旅行記録がありません。地図から都道府県を選んで、最初の思い出を残しましょう。'}
         </p>
       ) : (
-        recentVisits.map((visit) => (
+        scopedVisits.map((visit) => (
           <TimelineCard
             key={visit.id}
             visit={visit}
