@@ -109,6 +109,23 @@ function describeConnectionError(error: unknown) {
   return `データの読み込みに失敗しました（${raw}）。しばらくしてから再度お試しください。`;
 }
 
+// 画像を先に読み込んでおく。遅いときでも待ちすぎないよう、時間で打ち切る
+function preloadImages(urls: string[], timeoutMs = 4000) {
+  const targets = urls.filter(Boolean);
+  if (targets.length === 0) return Promise.resolve();
+  const loads = targets.map(
+    (url) =>
+      new Promise<void>((resolve) => {
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = () => resolve();
+        image.onerror = () => resolve();
+        image.src = url;
+      }),
+  );
+  return Promise.race([Promise.all(loads).then(() => undefined), new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs))]);
+}
+
 function resetMobileZoom() {
   const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (!viewport) return;
@@ -694,11 +711,6 @@ export default function App() {
   }
 
   async function loadMapCollagePhotos(coupleId: string, options: { animated?: boolean; excludePrevious?: boolean } = {}) {
-    if (options.animated) {
-      setIsMapCollageRefreshing(true);
-      await new Promise((resolve) => window.setTimeout(resolve, 180));
-    }
-
     const excludedIds = options.excludePrevious ? mapCollagePhotoIdsRef.current : [];
     let { data, error } = await supabase.rpc('get_random_map_collage_photos', {
       target_couple_id: coupleId,
@@ -758,6 +770,12 @@ export default function App() {
       .filter((visit) => visit.photos?.[0]?.public_url);
 
     mapCollagePhotoIdsRef.current = collageVisits.flatMap((visit) => visit.photos?.map((photo) => photo.id) ?? []);
+    // 次の写真を先に読み込んでから入れ替える（読み込み中の空の枠を見せない）
+    await preloadImages(collageVisits.map((visit) => visit.photos?.[0]?.public_url ?? ''));
+    if (options.animated) {
+      setIsMapCollageRefreshing(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 180));
+    }
     setMapCollageVisits(collageVisits);
     setIsMapCollageRefreshing(false);
   }
