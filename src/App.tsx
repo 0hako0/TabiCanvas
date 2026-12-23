@@ -140,6 +140,11 @@ export default function App() {
   const [isPrefecturePickerOpen, setIsPrefecturePickerOpen] = useState(false);
   const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
   const [activeMobileView, setActiveMobileView] = useState<'home' | 'map' | 'plan' | 'timeline'>('home');
+  // 思い出タブは全部の写真を出すので、一度開くまで作らない（ホームの写真の読み込みとぶつからないように）
+  const [hasOpenedTimeline, setHasOpenedTimeline] = useState(false);
+  useEffect(() => {
+    if (activeMobileView === 'timeline') setHasOpenedTimeline(true);
+  }, [activeMobileView]);
   const [isMapSheetOpen, setIsMapSheetOpen] = useState(false);
   const [mapFilter, setMapFilter] = useState<'all' | 'visited' | 'unvisited' | 'wishlist'>('all');
   const [editingVisit, setEditingVisit] = useState<PrefectureVisit | null>(null);
@@ -1644,6 +1649,7 @@ export default function App() {
       </section>
 
       <section className={`mobile-section ${activeMobileView === 'timeline' ? 'is-active' : ''}`}>
+        {(hasOpenedTimeline || activeMobileView === 'timeline') && (
         <TimelinePanel
           visits={visits}
           selected={selectedPrefecture}
@@ -1654,6 +1660,7 @@ export default function App() {
           onSaveComment={saveComment}
           onDeleteComment={deleteComment}
         />
+        )}
       </section>
 
       <nav className="mobile-bottom-nav" aria-label="メインナビゲーション">
