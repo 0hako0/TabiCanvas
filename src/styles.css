@@ -3584,9 +3584,14 @@ time {
 
   .stats-grid,
   .main-layout,
-  .map-layout,
-  .detail-grid {
+  .map-layout {
     grid-template-columns: 1fr;
+  }
+
+  /* 1fr だと横スクロールの都道府県ボタンの合計幅まで列が広がり、
+     旅行計画帳のカードが画面とヘッダーより横に広くなるため 0 から縮められるようにする */
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .form-panel {
