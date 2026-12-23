@@ -4027,3 +4027,108 @@ body {
     display: none;
   }
 }
+
+/* スマホ幅で画面より横に広がらないようにするための調整 */
+/* 選択欄も入力欄と同じ見た目・文字の大きさにする（16px 未満だと iPhone で拡大されるため） */
+select {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #e5d8c8;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #3f352d;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 13px;
+  outline: none;
+}
+
+select:focus {
+  border-color: #e76f51;
+  box-shadow: 0 0 0 3px rgba(231, 111, 81, 0.12);
+}
+
+@media (max-width: 900px) {
+  /* どこかの中身が画面より広くなっても、ページ全体が横に広がらないようにする */
+  .page-shell {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* iPhone の Safari では日付欄が幅 100% を超えて広がることがあるため */
+  input[type="date"] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px;
+    text-align: left;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  /* 長い英数字や URL が入っても枠の中で折り返す */
+  .visit-card h3,
+  .visit-card p,
+  .comment-bubble p,
+  .wishlist-item strong,
+  .wishlist-item p,
+  .home-wishlist-item strong,
+  .home-wishlist-item small,
+  .mobile-memory-card strong,
+  .mobile-memory-card small,
+  .map-sheet-head h2,
+  .map-bottom-sheet .empty,
+  .notification-item strong,
+  .notification-item p,
+  .profile-settings h3,
+  .profile-settings p,
+  .picker-head h2,
+  .editor-panel-head h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .visit-card-head > div:first-child,
+  .picker-head > div:first-child,
+  .editor-panel-head > .section-title,
+  .map-sheet-head > div:first-child,
+  .profile-settings > div {
+    min-width: 0;
+  }
+
+  /* 地図の絞り込みボタンは横に隠れず、折り返して全部見えるようにする */
+  .map-filter-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* 思い出タブの切り替えを横幅いっぱいにして「選択中の県」が2行に割れないようにする */
+  .timeline-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .segmented-control button {
+    white-space: nowrap;
+  }
+
+  /* 設定の通知の説明文が見出しとくっつかないように行を分ける */
+  .settings-toggle > span {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .settings-toggle small {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  /* 小さすぎて読みにくい文字を少しだけ大きくする */
+  .mobile-summary-grid span,
+  .mobile-summary-grid small {
+    font-size: 0.72rem;
+  }
+}
