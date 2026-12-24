@@ -164,7 +164,7 @@ supabase functions deploy account-restore
 supabase functions deploy account-delete
 ```
 
-Edge Functionsは `SUPABASE_SERVICE_ROLE_KEY` を使ってサーバー側で本人確認と削除処理を行います。Service Role Keyはフロントエンドの環境変数には絶対に入れないでください。
+Edge Functionsは Supabase が自動で渡す `SUPABASE_SECRET_KEYS`（secret key）を使ってサーバー側で本人確認と削除処理を行います。secret keyはフロントエンドの環境変数には絶対に入れないでください。
 ## Existing photo thumbnail migration
 
 New uploads create lightweight WebP thumbnails automatically. For photos uploaded before thumbnail support, run this one-time script from the project root after confirming `supabase/schema.sql` has been applied.
@@ -172,7 +172,7 @@ New uploads create lightweight WebP thumbnails automatically. For photos uploade
 PowerShell:
 
 ```powershell
-$env:SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+$env:SUPABASE_SERVICE_ROLE_KEY="your-secret-key" # sb_secret_ で始まる鍵
 npm run photos:thumbnails
 Remove-Item Env:\SUPABASE_SERVICE_ROLE_KEY
 ```

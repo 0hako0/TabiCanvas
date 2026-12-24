@@ -16,13 +16,21 @@ export function jsonResponse(body: unknown, init: ResponseInit = {}) {
   });
 }
 
+// 新しい secret key（sb_secret_…）を使う。SUPABASE_SECRET_KEYS は「名前: 鍵」の JSON。
+// 読めないときだけ、廃止予定の SUPABASE_SERVICE_ROLE_KEY を使う。
+function getSecretKey(): string | undefined {
+  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  const secretKey = keys ? JSON.parse(keys).default : undefined;
+  return secretKey ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+}
+
 export function getAdminClient() {
   const url = Deno.env.get('SUPABASE_URL');
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !serviceRoleKey) {
-    throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  const secretKey = getSecretKey();
+  if (!url || !secretKey) {
+    throw new Error('Missing SUPABASE_URL or Supabase secret key');
   }
-  return createClient(url, serviceRoleKey, {
+  return createClient(url, secretKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
