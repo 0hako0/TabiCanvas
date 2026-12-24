@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Download, KeyRound, Loader2, RotateCcw, Trash2, UserX } from 'lucide-react';
+import { AlertTriangle, Download, KeyRound, Loader2, LogOut, RotateCcw, UserX } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
 
@@ -12,8 +12,7 @@ type Props = {
   onChanged: () => Promise<void> | void;
 };
 
-type ActionState = 'idle' | 'exporting' | 'deactivating' | 'restoring' | 'deleting' | 'saving-settings' | 'saving-password';
-type ConfirmAction = 'deactivate' | 'delete' | null;
+type ActionState = 'idle' | 'exporting' | 'withdrawing' | 'restoring' | 'saving-settings' | 'saving-password';
 
 function daysUntil(dateText?: string | null) {
   if (!dateText) return null;
@@ -32,7 +31,7 @@ export function AccountManagement({
 }: Props) {
   const [action, setAction] = useState<ActionState>('idle');
   const [message, setMessage] = useState('');
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [inAppEnabled, setInAppEnabled] = useState(inAppNotificationsEnabled);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -122,16 +121,17 @@ export function AccountManagement({
     }
   }
 
-  async function deactivateAccount() {
-    setAction('deactivating');
+  // 30日後の削除を予約する。データと写真はその場では消さない。
+  async function withdrawAccount() {
+    setAction('withdrawing');
     setMessage('');
     try {
       await callFunction('account-deactivate');
-      setConfirmAction(null);
-      setMessage('アカウントを停止しました。30日以内なら復元できます。');
+      setIsConfirmOpen(false);
+      setMessage('退会の手続きをしました。30日以内なら取り消せます。');
       await onChanged();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '停止に失敗しました。');
+      setMessage(error instanceof Error ? error.message : '退会の手続きに失敗しました。');
     } finally {
       setAction('idle');
     }
@@ -142,24 +142,11 @@ export function AccountManagement({
     setMessage('');
     try {
       await callFunction('account-restore');
-      setMessage('アカウントを復元しました。');
+      setMessage('退会を取り消しました。');
       await onChanged();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '復元に失敗しました。');
+      setMessage(error instanceof Error ? error.message : '退会の取り消しに失敗しました。');
     } finally {
-      setAction('idle');
-    }
-  }
-
-  async function deleteAccount() {
-    setAction('deleting');
-    setMessage('');
-    try {
-      await callFunction('account-delete');
-      setConfirmAction(null);
-      await supabase.auth.signOut();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : '完全削除に失敗しました。');
       setAction('idle');
     }
   }
@@ -245,7 +232,7 @@ export function AccountManagement({
         <h2>アカウント管理</h2>
       </div>
       <p className="account-help">
-        退会前に旅の思い出データを保存できます。停止中は新しい投稿や写真追加を控え、30日以内なら復元できます。
+        退会前に旅の思い出データを保存できます。退会の手続きから30日たつと、データと写真が削除されます。
       </p>
 
       <button className="secondary-button" onClick={exportData} disabled={isBusy}>
@@ -255,73 +242,61 @@ export function AccountManagement({
 
       {isStopped && (
         <div className="account-warning">
-          <strong>アカウントは停止中です</strong>
+          <strong>退会の手続き中です</strong>
           <p>
-            完全削除予定日: {profile.deletion_due_at ? new Date(profile.deletion_due_at).toLocaleDateString('ja-JP') : '未設定'}
+            削除予定日: {profile.deletion_due_at ? new Date(profile.deletion_due_at).toLocaleDateString('ja-JP') : '未設定'}
           </p>
-          {remainingDays !== null && <p>あと{remainingDays}日以内なら復元できます。</p>}
-          <button className="primary-button" onClick={restoreAccount} disabled={isBusy}>
+          {remainingDays !== null && (
+            <p>{remainingDays > 0 ? `あと${remainingDays}日以内なら取り消せます。` : '期限を過ぎたため、まもなく削除されます。'}</p>
+          )}
+          <button className="primary-button" onClick={restoreAccount} disabled={isBusy || remainingDays === 0}>
             {action === 'restoring' ? <Loader2 className="spin" size={18} /> : <RotateCcw size={18} />}
-            アカウントを復元する
+            退会を取り消す
+          </button>
+          <button className="secondary-button" type="button" onClick={() => supabase.auth.signOut()} disabled={isBusy}>
+            <LogOut size={18} />
+            ログアウト
           </button>
         </div>
       )}
 
       {!isStopped && (
-        <div className="danger-form danger-stop">
+        <div className="danger-form danger-delete">
           <div>
-            <strong>アカウントを停止する</strong>
-            <p>30日間の復元期間を設けます。停止中は新しい思い出や写真の追加を控えます。</p>
+            <strong>退会する</strong>
+            <p>30日後に、あなたが作成した思い出と写真を削除します。それまでは取り消せます。</p>
           </div>
-          <button className="danger-button stop" type="button" disabled={isBusy} onClick={() => setConfirmAction('deactivate')}>
+          <button className="danger-button solid" type="button" disabled={isBusy} onClick={() => setIsConfirmOpen(true)}>
             <UserX size={18} />
-            停止する
+            退会する
           </button>
         </div>
       )}
 
-      <div className="danger-form danger-delete">
-        <div>
-          <strong>アカウントを完全削除する</strong>
-          <p>この操作は元に戻せません。本人が作成したデータ、写真、メンバー情報を削除します。</p>
-        </div>
-        <button className="danger-button solid" type="button" disabled={isBusy} onClick={() => setConfirmAction('delete')}>
-          <Trash2 size={18} />
-          完全削除する
-        </button>
-      </div>
-
       {message && <p className="form-message">{message}</p>}
 
-      {confirmAction && (
+      {isConfirmOpen && (
         <div className="confirm-overlay" role="dialog" aria-modal="true">
           <section className="confirm-dialog">
             <div className="section-title danger-title">
               <AlertTriangle size={18} />
-              <h2>{confirmAction === 'deactivate' ? 'アカウントを停止しますか？' : 'アカウントを完全削除しますか？'}</h2>
+              <h2>退会しますか？</h2>
             </div>
-            {confirmAction === 'deactivate' ? (
-              <p>
-                アカウントを停止すると、新しい思い出や写真の追加はできなくなります。30日以内であれば復元できます。
-              </p>
-            ) : (
-              <p>
-                この操作は元に戻せません。あなたが作成した思い出、写真、行きたい場所、通知、メンバー情報が削除されます。
-                相手のアカウントや相手が作成したデータは削除しません。
-              </p>
-            )}
+            <p>
+              30日後に、あなたが作成した思い出、写真、行きたい場所、通知、メンバー情報が削除されます。削除後は元に戻せません。
+              30日以内なら、ログインして取り消せます。
+            </p>
+            <p>
+              共有している相手がいる場合、相手のアカウントと相手が作成したデータは残ります。
+              相手の写真やコメントが付いた思い出は、相手に引き継ぎます。
+            </p>
             <div className="confirm-actions">
-              <button className="secondary-button" type="button" disabled={isBusy} onClick={() => setConfirmAction(null)}>
+              <button className="secondary-button" type="button" disabled={isBusy} onClick={() => setIsConfirmOpen(false)}>
                 キャンセル
               </button>
-              <button
-                className={confirmAction === 'deactivate' ? 'danger-button stop solid-ish' : 'danger-button solid'}
-                type="button"
-                disabled={isBusy}
-                onClick={confirmAction === 'deactivate' ? deactivateAccount : deleteAccount}
-              >
-                {action === 'deactivating' || action === 'deleting' ? <Loader2 className="spin" size={18} /> : null}
-                {confirmAction === 'deactivate' ? '停止する' : '完全削除する'}
+              <button className="danger-button solid" type="button" disabled={isBusy} onClick={withdrawAccount}>
+                {action === 'withdrawing' ? <Loader2 className="spin" size={18} /> : null}
+                退会する
               </button>
             </div>
           </section>

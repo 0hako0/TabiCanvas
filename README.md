@@ -153,16 +153,23 @@ npm run preview
 
 ## アカウント管理
 
-設定の「アカウント管理」から、データエクスポート、アカウント停止、復元、完全削除を実行できます。危険な操作は確認文字の入力が必要です。
+設定の「アカウント管理」から、データのエクスポート、退会、退会の取り消しができます。
 
-Supabase SQL Editorで `supabase/schema.sql` を再実行したあと、Edge Functionsをデプロイしてください。
+- 「退会する」を押すと、30日後の削除が予約されます。30日以内はログインして取り消せます。
+- 期限を過ぎると、定期実行（毎日 03:00 日本時間）が写真ファイル（元画像・サムネイル）、本人が作成したデータ、ログイン情報を削除します。削除後は元に戻せません。
+- 共有相手がいる場合、アルバムと相手のデータは残ります。相手の写真やコメントが付いた思い出は相手に引き継ぎます。1人だけのアルバムはアルバムごと削除します。
+
+設定手順:
 
 ```bash
 supabase functions deploy account-export
 supabase functions deploy account-deactivate
 supabase functions deploy account-restore
 supabase functions deploy account-delete
+supabase functions deploy account-purge --no-verify-jwt
 ```
+
+そのあと Supabase の SQL Editor で `supabase/account-purge.sql` を実行します（削除用の関数と定期実行を作ります。URL は自分のプロジェクトのものにします）。
 
 Edge Functionsは Supabase が自動で渡す `SUPABASE_SECRET_KEYS`（secret key）を使ってサーバー側で本人確認と削除処理を行います。secret keyはフロントエンドの環境変数には絶対に入れないでください。
 ## Existing photo thumbnail migration

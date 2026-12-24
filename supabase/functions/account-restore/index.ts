@@ -5,6 +5,17 @@ Deno.serve(async (req) => {
 
   try {
     const { supabase, user } = await getAuthenticatedUser(req);
+    // 期限を過ぎたら、削除が始まるので取り消せない
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('deletion_due_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.deletion_due_at && new Date(profile.deletion_due_at).getTime() <= Date.now()) {
+      return jsonResponse({ error: '期限を過ぎたため取り消せません。' }, { status: 400 });
+    }
+
     const { error } = await supabase
       .from('profiles')
       .update({

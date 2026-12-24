@@ -898,17 +898,6 @@ textarea:focus {
   color: #fff;
 }
 
-.danger-button.stop {
-  border-color: rgba(219, 125, 75, 0.42);
-  background: #fff1e6;
-  color: #a4572d;
-}
-
-.danger-button.stop.solid-ish {
-  background: #d96f45;
-  color: #fff;
-}
-
 .danger-button:disabled {
   cursor: not-allowed;
   opacity: 0.52;
