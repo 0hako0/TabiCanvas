@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import japan from '@svg-maps/japan';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { PREFECTURES } from '../data/prefectures';
 import { paintWatercolor, pencilPath, type PaintEnv, type PaintItem } from '../lib/watercolor';
 import type { Prefecture } from '../types';
@@ -130,6 +131,22 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
   const [paintWidth, setPaintWidth] = useState(0);
   const [paintUrl, setPaintUrl] = useState<string | null>(null);
   const paintUrlRef = useRef<string | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  // 拡大したら、県が小さく集まっている関東〜関西あたりが見えるところまで動かす
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    if (!isZoomed) {
+      frame.scrollTo({ left: 0, top: 0 });
+      return;
+    }
+    frame.scrollTo({
+      left: (frame.scrollWidth - frame.clientWidth) * 0.62,
+      top: (frame.scrollHeight - frame.clientHeight) * 0.55,
+    });
+  }, [isZoomed]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -197,8 +214,18 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
           <span className="legend-swatch visit-2" />2
           <span className="legend-swatch visit-4" />4+
         </div>
+        <button
+          type="button"
+          className="map-zoom-button"
+          aria-pressed={isZoomed}
+          onClick={() => setIsZoomed((value) => !value)}
+        >
+          {isZoomed ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+          {isZoomed ? '元の大きさ' : '拡大'}
+        </button>
       </div>
 
+      <div ref={frameRef} className={`map-zoom-frame ${isZoomed ? 'is-zoomed' : ''}`}>
       <svg ref={svgRef} viewBox={japan.viewBox} role="img" className="japan-map prefecture-map">
         <title>都道府県別の訪問状況</title>
 
@@ -273,6 +300,8 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
           })}
         </g>
       </svg>
+      </div>
+      {isZoomed && <p className="map-zoom-hint">指で動かして、小さい県もタップできます。</p>}
     </div>
   );
 }

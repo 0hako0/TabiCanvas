@@ -102,6 +102,8 @@ function TimelineCard({
   onDeleteComment,
 }: CardProps) {
   const [commentBody, setCommentBody] = useState('');
+  // コメント欄は押したときだけ開き、思い出の一覧を短く保つ
+  const [isCommentFormOpen, setIsCommentFormOpen] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<VisitPhoto | null>(null);
   const prefectureName = PREFECTURES.find((prefecture) => prefecture.id === visit.prefecture_id)?.name;
   const profileById = new Map(profiles.map((profile) => [profile.user_id, profile]));
@@ -114,6 +116,7 @@ function TimelineCard({
     if (!commentBody.trim()) return;
     onSaveComment(visit, commentBody.trim());
     setCommentBody('');
+    setIsCommentFormOpen(false);
   }
 
   return (
@@ -157,11 +160,13 @@ function TimelineCard({
         {visit.nights > 0 && <span>{visit.nights}泊</span>}
       </div>
 
-      <div className="comment-box">
-        <div className="comment-title">
-          <MessageCircle size={16} />
-          <strong>コメント</strong>
-        </div>
+      <div className={`comment-box ${comments.length === 0 && !isCommentFormOpen ? 'is-empty' : ''}`}>
+        {comments.length > 0 && (
+          <div className="comment-title">
+            <MessageCircle size={16} />
+            <strong>コメント {comments.length}件</strong>
+          </div>
+        )}
         {comments.map((comment) => {
           const isMine = comment.user_id === currentUserId;
           return (
@@ -190,15 +195,35 @@ function TimelineCard({
             </div>
           );
         })}
-        <form className="comment-form" onSubmit={handleCommentSubmit}>
-          <textarea
-            value={commentBody}
-            onChange={(event) => setCommentBody(event.target.value)}
-            placeholder="コメントを書く"
-            rows={2}
-          />
-          <button className="secondary-button">送信</button>
-        </form>
+        {isCommentFormOpen ? (
+          <form className="comment-form" onSubmit={handleCommentSubmit}>
+            <textarea
+              value={commentBody}
+              onChange={(event) => setCommentBody(event.target.value)}
+              placeholder="コメントを書く"
+              rows={2}
+              autoFocus
+            />
+            <div className="comment-form-actions">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setIsCommentFormOpen(false);
+                  setCommentBody('');
+                }}
+              >
+                やめる
+              </button>
+              <button className="secondary-button">送信</button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="comment-open-button" onClick={() => setIsCommentFormOpen(true)}>
+            <MessageCircle size={16} />
+            コメントを書く
+          </button>
+        )}
       </div>
 
       {previewPhoto &&
