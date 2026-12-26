@@ -134,6 +134,7 @@ export default function App() {
   const [mapCollageVisits, setMapCollageVisits] = useState<PrefectureVisit[]>([]);
   const [isMapCollageRefreshing, setIsMapCollageRefreshing] = useState(false);
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
+  const [isMapZoomed, setIsMapZoomed] = useState(false);
   const [selectedPrefecture, setSelected] = useState<Prefecture | null>(null);
   const [hoveredPrefecture, setHoveredPrefecture] = useState<Prefecture | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -1541,8 +1542,10 @@ export default function App() {
               highlightedIds={filteredPrefectureIds}
               wishlistIds={wishlistIds}
               onSelect={handlePrefectureSelect}
+              onZoomChange={setIsMapZoomed}
             />
-            <MapPhotoCollage visits={mapCollageVisits} isRefreshing={isMapCollageRefreshing} onOpenVisit={openVisitFromMapPhoto} />
+            {/* 拡大中は写真を出さず、地図を全部さわれるようにする */}
+            {!isMapZoomed && <MapPhotoCollage visits={mapCollageVisits} isRefreshing={isMapCollageRefreshing} onOpenVisit={openVisitFromMapPhoto} />}
           </div>
         </section>
       </section>

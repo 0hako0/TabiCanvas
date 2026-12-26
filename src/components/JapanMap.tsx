@@ -18,6 +18,7 @@ type Props = {
   onPreview?: (prefecture: Prefecture) => void;
   highlightedIds?: Set<number>;
   wishlistIds?: Set<number>;
+  onZoomChange?: (isZoomed: boolean) => void;
 };
 
 const SVG_ID_TO_PREFECTURE_ID: Record<string, number> = {
@@ -126,7 +127,7 @@ function whenIdle(callback: () => void) {
   return () => window.clearTimeout(id);
 }
 
-export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlightedIds, wishlistIds }: Props) {
+export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlightedIds, wishlistIds, onZoomChange }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [paintWidth, setPaintWidth] = useState(0);
   const [paintUrl, setPaintUrl] = useState<string | null>(null);
@@ -136,6 +137,7 @@ export function JapanMap({ selectedId, visitCounts, onSelect, onPreview, highlig
 
   // 拡大したら、県が小さく集まっている関東〜関西あたりが見えるところまで動かす
   useEffect(() => {
+    onZoomChange?.(isZoomed);
     const frame = frameRef.current;
     if (!frame) return;
     if (!isZoomed) {

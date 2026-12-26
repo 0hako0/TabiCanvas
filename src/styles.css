@@ -4184,7 +4184,13 @@ select:focus {
 
   .mobile-map-section .map-photo-stage {
     order: -1;
-    overflow: visible;
+  }
+
+  /* 縦に並べた中身が都道府県ボタンの合計幅まで広がらないようにする
+     (広がると一覧が横にスクロールできなくなる) */
+  .mobile-map-section .map-layout > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* 凡例は上の絞り込みの下に1つだけ出す(地図の中の 0/2/4+ は隠す) */
@@ -4241,45 +4247,6 @@ select:focus {
     margin: 8px 2px 0;
     color: #806b5b;
     font-size: 0.82rem;
-  }
-
-  /* 地図の写真は地図に重ねず、地図の下に3枚並べる(下の県を押せるように) */
-  .map-photo-stage .map-photo-collage {
-    position: static;
-    inset: auto;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-    overflow: visible;
-    pointer-events: auto;
-  }
-
-  .map-photo-stage .map-polaroid-photo,
-  .map-photo-stage .map-polaroid-photo.is-medium,
-  .map-photo-stage .map-polaroid-photo.is-small,
-  .map-photo-stage .map-polaroid-photo.slot-1,
-  .map-photo-stage .map-polaroid-photo.slot-2,
-  .map-photo-stage .map-polaroid-photo.slot-3 {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    max-width: none;
-    align-self: start;
-  }
-
-  .map-photo-stage .map-polaroid-photo img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
-  .map-photo-stage .map-polaroid-caption {
-    font-size: 0.68rem;
-  }
-
-  .map-photo-stage .map-polaroid-caption strong {
-    font-size: 0.72rem;
   }
 
   /* 行きたい場所の編集・削除を押し間違えにくくする */
