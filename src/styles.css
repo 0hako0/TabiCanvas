@@ -4184,7 +4184,13 @@ select:focus {
 
   .mobile-map-section .map-photo-stage {
     order: -1;
-    overflow: visible;
+  }
+
+  /* 縦に並べた中身が都道府県ボタンの合計幅まで広がらないようにする
+     (広がると一覧が横にスクロールできなくなる) */
+  .mobile-map-section .map-layout > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* 凡例は上の絞り込みの下に1つだけ出す(地図の中の 0/2/4+ は隠す) */
@@ -4243,45 +4249,6 @@ select:focus {
     font-size: 0.82rem;
   }
 
-  /* 地図の写真は地図に重ねず、地図の下に3枚並べる(下の県を押せるように) */
-  .map-photo-stage .map-photo-collage {
-    position: static;
-    inset: auto;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-    overflow: visible;
-    pointer-events: auto;
-  }
-
-  .map-photo-stage .map-polaroid-photo,
-  .map-photo-stage .map-polaroid-photo.is-medium,
-  .map-photo-stage .map-polaroid-photo.is-small,
-  .map-photo-stage .map-polaroid-photo.slot-1,
-  .map-photo-stage .map-polaroid-photo.slot-2,
-  .map-photo-stage .map-polaroid-photo.slot-3 {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    max-width: none;
-    align-self: start;
-  }
-
-  .map-photo-stage .map-polaroid-photo img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
-  .map-photo-stage .map-polaroid-caption {
-    font-size: 0.68rem;
-  }
-
-  .map-photo-stage .map-polaroid-caption strong {
-    font-size: 0.72rem;
-  }
-
   /* 行きたい場所の編集・削除を押し間違えにくくする */
   .wishlist-item-actions {
     gap: 12px;
@@ -4315,8 +4282,13 @@ select:focus {
   }
 }
 
-/* とても狭い画面(360px以下)ではヘッダーのボタンを少し小さくしてタイトルと重ならないようにする */
+/* とても狭い画面(360px以下)ではヘッダーのボタンとタイトルを少し小さくして重ならないようにする */
 @media (max-width: 360px) {
+  .app-header h1,
+  .app-header.is-home h1 {
+    font-size: 1.5rem;
+  }
+
   .app-header .header-actions {
     gap: 4px;
   }
@@ -4326,5 +4298,34 @@ select:focus {
     width: 34px;
     height: 34px;
     min-height: 34px;
+  }
+}
+
+/* PC幅でも 1360px 未満では3列が入りきらず右の列がはみ出していたため、列の幅を画面に合わせる */
+@media (min-width: 1180px) and (max-width: 1359px) {
+  .desktop-album-layout {
+    grid-template-columns: 200px minmax(0, 1fr) 320px;
+    gap: 18px;
+  }
+}
+
+/* 「思い出を追加」ボタンが2行に割れないようにする */
+@media (min-width: 901px) {
+  .desktop-greeting .primary-button {
+    white-space: nowrap;
+  }
+}
+
+/* さらに狭い PC・タブレット横向きでは、右の列(最近の思い出・行きたい場所)を真ん中の列の下に回す */
+@media (min-width: 901px) and (max-width: 1179px) {
+  .desktop-album-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .desktop-album-panel {
+    grid-column: 2;
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
