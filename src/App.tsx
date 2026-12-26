@@ -875,6 +875,9 @@ export default function App() {
   }
 
   async function deleteWishlistItem(itemId: string) {
+    const item = wishlistItems.find((entry) => entry.id === itemId);
+    const label = item?.title ? `「${item.title}」` : 'この行きたい場所';
+    if (!window.confirm(`${label}を削除しますか？`)) return;
     const { error } = await supabase.from('wishlist').delete().eq('id', itemId);
     if (error) setMessage(error.message);
     await loadCoupleAndVisits();
@@ -1042,7 +1045,7 @@ export default function App() {
         <div>
           <h1>TabiCanvas</h1>
           <p>
-            {(profile?.nickname ?? 'メンバー')}でログイン中 / 招待コード: <strong>{couple.invite_code}</strong>
+            {(profile?.nickname ?? 'メンバー')}でログイン中 / <span className="invite-code">招待コード: <strong>{couple.invite_code}</strong></span>
           </p>
         </div>
         <div className="header-actions">
@@ -1053,7 +1056,13 @@ export default function App() {
             <Bell size={20} />
             {unreadNotificationCount > 0 && <span className="notification-badge">{unreadNotificationCount}</span>}
           </button>
-          <button className="icon-button" aria-label="ログアウト" onClick={() => supabase.auth.signOut()}>
+          <button
+            className="icon-button logout-button"
+            aria-label="ログアウト"
+            onClick={() => {
+              if (window.confirm('ログアウトしますか？')) void supabase.auth.signOut();
+            }}
+          >
             <LogOut size={20} />
           </button>
         </div>

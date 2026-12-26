@@ -4121,3 +4121,210 @@ select:focus {
     font-size: 0.72rem;
   }
 }
+
+/* ---- スマホ見直し(2026-12) ---- */
+
+/* ログイン: 新規登録のときのパスワードの説明 */
+.auth-hint {
+  display: block;
+  margin-top: 6px;
+  color: #806b5b;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* 地図の拡大ボタンはスマホだけで出す */
+.map-zoom-button {
+  display: none;
+}
+
+.map-zoom-frame {
+  position: relative;
+}
+
+/* コメントは「コメントを書く」を押したときだけ入力欄を出す */
+.comment-box.is-empty {
+  gap: 0;
+}
+
+.comment-open-button {
+  min-height: 44px;
+  border: 1px dashed rgba(111, 143, 106, 0.4);
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #5f7d5b;
+  background: transparent;
+  font-weight: 700;
+}
+
+.comment-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.comment-form-actions .text-button {
+  width: auto;
+  margin-top: 0;
+  padding: 0 14px;
+}
+
+.comment-form-actions .secondary-button {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  /* 地図タブ: 地図を都道府県一覧より先に出す */
+  .mobile-map-section .map-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mobile-map-section .map-photo-stage {
+    order: -1;
+    overflow: visible;
+  }
+
+  /* 凡例は上の絞り込みの下に1つだけ出す(地図の中の 0/2/4+ は隠す) */
+  .mobile-map-section .map-legend {
+    display: none;
+  }
+
+  .mobile-map-section .map-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .map-zoom-button {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 40px;
+    border: 1px solid rgba(231, 111, 81, 0.28);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 14px;
+    color: #b8553c;
+    background: #fff6ef;
+    font-weight: 800;
+    font-size: 0.86rem;
+  }
+
+  .map-zoom-button[aria-pressed='true'] {
+    color: #fff;
+    background: #e76f51;
+    border-color: #e76f51;
+  }
+
+  /* 拡大中は地図を2.4倍にして、枠の中を指で動かせるようにする */
+  .map-zoom-frame.is-zoomed {
+    max-height: min(58vh, 460px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border-radius: 12px;
+    background: rgba(255, 253, 248, 0.6);
+  }
+
+  .map-zoom-frame.is-zoomed .prefecture-map {
+    width: 240%;
+    max-width: none;
+    max-height: none;
+  }
+
+  .map-zoom-hint {
+    margin: 8px 2px 0;
+    color: #806b5b;
+    font-size: 0.82rem;
+  }
+
+  /* 地図の写真は地図に重ねず、地図の下に3枚並べる(下の県を押せるように) */
+  .map-photo-stage .map-photo-collage {
+    position: static;
+    inset: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  .map-photo-stage .map-polaroid-photo,
+  .map-photo-stage .map-polaroid-photo.is-medium,
+  .map-photo-stage .map-polaroid-photo.is-small,
+  .map-photo-stage .map-polaroid-photo.slot-1,
+  .map-photo-stage .map-polaroid-photo.slot-2,
+  .map-photo-stage .map-polaroid-photo.slot-3 {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    align-self: start;
+  }
+
+  .map-photo-stage .map-polaroid-photo img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .map-photo-stage .map-polaroid-caption {
+    font-size: 0.68rem;
+  }
+
+  .map-photo-stage .map-polaroid-caption strong {
+    font-size: 0.72rem;
+  }
+
+  /* 行きたい場所の編集・削除を押し間違えにくくする */
+  .wishlist-item-actions {
+    gap: 12px;
+  }
+
+  .wishlist-item-actions .icon-button.small {
+    width: 40px;
+    min-height: 40px;
+    height: 40px;
+  }
+
+  /* ヘッダーのボタン: 小さい画面でも 38px、ログアウトは少し離す */
+  .app-header .header-actions {
+    gap: 6px;
+  }
+
+  .app-header .icon-button,
+  .app-header.is-home .icon-button {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+
+  .app-header .logout-button {
+    margin-left: 4px;
+  }
+
+  /* 招待コードが「招待コ / ード」のように途中で割れないようにする */
+  .app-header .invite-code {
+    white-space: nowrap;
+  }
+}
+
+/* とても狭い画面(360px以下)ではヘッダーのボタンを少し小さくしてタイトルと重ならないようにする */
+@media (max-width: 360px) {
+  .app-header .header-actions {
+    gap: 4px;
+  }
+
+  .app-header .icon-button,
+  .app-header.is-home .icon-button {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+}
