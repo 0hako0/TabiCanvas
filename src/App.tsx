@@ -730,6 +730,19 @@ export default function App() {
     }
 
     const rows = (data as MapCollagePhotoRow[] | null) ?? [];
+
+    // スマホの地図は4枚目(和歌山の南の海)も出す。データベース側の関数は1回に3枚までなので、
+    // 3枚取れたときだけ、その3枚を除いてもう1枚を取る
+    if (rows.length === 3 && window.matchMedia('(max-width: 900px)').matches) {
+      const extra = await supabase.rpc('get_random_map_collage_photos', {
+        target_couple_id: coupleId,
+        max_count: 1,
+        exclude_photo_ids: [...excludedIds, ...rows.map((row) => row.photo_id)],
+      });
+      const extraRows = (extra.data as MapCollagePhotoRow[] | null) ?? [];
+      if (!extra.error && extraRows[0]) rows.push(extraRows[0]);
+    }
+
     const displayPaths = rows.map((photo) => photo.thumbnail_storage_path ?? photo.thumbnail_url ?? photo.original_storage_path ?? photo.storage_path ?? photo.original_url);
     const signedUrlMap = await createPhotoSignedUrlMap(displayPaths);
     const collageVisits = rows
