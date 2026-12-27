@@ -4327,46 +4327,69 @@ select:focus {
   }
 }
 
-/* スマホの地図: 写真は小さめにして、県のない海の部分(左上・右下)に置く */
+/* スマホの地図: 写真は前(PR #13 より前)と同じ大きさのまま、なるべく海の部分(左上・右下)に寄せる */
 @media (max-width: 900px) {
-  .mobile-map-section .map-polaroid-photo,
-  .mobile-map-section .map-polaroid-photo.is-medium,
-  .mobile-map-section .map-polaroid-photo.is-small {
-    width: clamp(76px, 22vw, 96px);
-    padding: 4px 4px 6px;
-  }
-
-  .mobile-map-section .map-polaroid-photo img {
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
-  .mobile-map-section .map-polaroid-caption {
-    font-size: 0.6rem;
-  }
-
-  .mobile-map-section .map-polaroid-caption strong {
-    font-size: 0.64rem;
-  }
-
   .mobile-map-section .map-polaroid-photo.slot-1 {
-    top: 16%;
-    left: 2%;
+    top: 13%;
+    left: 0;
     right: auto;
     bottom: auto;
   }
 
   .mobile-map-section .map-polaroid-photo.slot-2 {
-    top: 12%;
-    left: 30%;
+    top: 10%;
+    /* 1枚目の幅(前と同じ clamp) + すき間。傾きの分も見込んで重ならないようにする */
+    left: calc(clamp(94px, 22.5vw, 112px) + 20px);
     right: auto;
     bottom: auto;
   }
 
   .mobile-map-section .map-polaroid-photo.slot-3 {
     top: auto;
-    right: 2%;
-    bottom: 4%;
+    right: 0;
+    bottom: 1%;
     left: auto;
+  }
+}
+
+/* 幅375px未満の小さいスマホでは地図も小さくなり、前と同じ大きさの写真だと石川・新潟などにかかるので、
+   画面の幅に合わせて写真を少し小さくする(375px以上は前と同じ大きさのまま) */
+@media (max-width: 374px) {
+  .mobile-map-section .map-polaroid-photo.is-medium {
+    width: 84px;
+  }
+
+  .mobile-map-section .map-polaroid-photo.is-small {
+    width: 76px;
+  }
+
+  .mobile-map-section .map-polaroid-photo img {
+    height: 106px;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-2 {
+    left: 100px;
+  }
+}
+
+@media (max-width: 350px) {
+  .mobile-map-section .map-polaroid-photo.is-medium {
+    width: 72px;
+  }
+
+  .mobile-map-section .map-polaroid-photo.is-small {
+    width: 66px;
+  }
+
+  .mobile-map-section .map-polaroid-photo img {
+    height: 86px;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-2 {
+    left: 86px;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-3 {
+    bottom: 0;
   }
 }
