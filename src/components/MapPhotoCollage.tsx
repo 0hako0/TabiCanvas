@@ -35,7 +35,7 @@ export function MapPhotoCollage({ visits, isRefreshing = false, onOpenVisit }: P
         }));
       })
       .filter((photo) => photo.src)
-      .slice(0, 3);
+      .slice(0, 4);
   }, [visits]);
 
   if (photos.length === 0) return null;
@@ -45,7 +45,7 @@ export function MapPhotoCollage({ visits, isRefreshing = false, onOpenVisit }: P
       {photos.map((photo, index) => (
         <button
           key={`${photo.id}-${index}`}
-          className={`map-polaroid-photo slot-${index + 1} ${index === 2 ? 'is-small' : 'is-medium'}`}
+          className={`map-polaroid-photo slot-${index + 1} ${index >= 2 ? 'is-small' : 'is-medium'}`}
           type="button"
           onClick={() => onOpenVisit(photo.visit)}
           aria-label={`${photo.prefectureName} ${photo.placeName}の思い出を見る`}
