@@ -4176,21 +4176,18 @@ select:focus {
 }
 
 @media (max-width: 900px) {
-  /* 地図タブ: 地図を都道府県一覧より先に出す */
+  /* 地図タブ: 地図を都道府県一覧より先に出す。
+     1列のグリッドにして、地図のカードを画面の横幅いっぱいに保つ
+     (flex で縦に並べると align-items: start のせいで地図が細く小さくなっていた)。
+     minmax(0, 1fr) で、都道府県一覧が横スクロールできる幅に収まる */
   .mobile-map-section .map-layout {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
   }
 
   .mobile-map-section .map-photo-stage {
     order: -1;
-  }
-
-  /* 縦に並べた中身が都道府県ボタンの合計幅まで広がらないようにする
-     (広がると一覧が横にスクロールできなくなる) */
-  .mobile-map-section .map-layout > * {
-    min-width: 0;
-    max-width: 100%;
   }
 
   /* 凡例は上の絞り込みの下に1つだけ出す(地図の中の 0/2/4+ は隠す) */
@@ -4327,5 +4324,49 @@ select:focus {
     position: static;
     max-height: none;
     overflow: visible;
+  }
+}
+
+/* スマホの地図: 写真は小さめにして、県のない海の部分(左上・右下)に置く */
+@media (max-width: 900px) {
+  .mobile-map-section .map-polaroid-photo,
+  .mobile-map-section .map-polaroid-photo.is-medium,
+  .mobile-map-section .map-polaroid-photo.is-small {
+    width: clamp(76px, 22vw, 96px);
+    padding: 4px 4px 6px;
+  }
+
+  .mobile-map-section .map-polaroid-photo img {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .mobile-map-section .map-polaroid-caption {
+    font-size: 0.6rem;
+  }
+
+  .mobile-map-section .map-polaroid-caption strong {
+    font-size: 0.64rem;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-1 {
+    top: 16%;
+    left: 2%;
+    right: auto;
+    bottom: auto;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-2 {
+    top: 12%;
+    left: 30%;
+    right: auto;
+    bottom: auto;
+  }
+
+  .mobile-map-section .map-polaroid-photo.slot-3 {
+    top: auto;
+    right: 2%;
+    bottom: 4%;
+    left: auto;
   }
 }
